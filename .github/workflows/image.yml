@@ -1,0 +1,51 @@
+name: Image
+
+# Build the ear image and push it to GHCR for linux/amd64 and
+# linux/arm64. Each push to main publishes two tags: `latest`, and
+# `<commit date>-<short sha>` (2026-12-01-4903e7a), which is the one to
+# pin. The tag is a function of the commit alone, so it can be written
+# down before the build runs and a rebuild of the same commit gets the
+# same tag.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/image.yml"
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/thegridelectric/gridworks-ear
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compute the image tag
+        id: tag
+        run: |
+          echo "tag=$(git show -s --format=%cd --date=format:%Y-%m-%d HEAD)-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}

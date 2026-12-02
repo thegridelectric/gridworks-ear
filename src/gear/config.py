@@ -13,9 +13,14 @@ class S3TypeClient(BaseModel):
     Default endpoint (empty `endpoint_url`) is AWS S3, as always. Setting
     `endpoint_url` aims the same boto3 client at any S3-compatible host —
     e.g. Backblaze B2 (`https://s3.us-east-005.backblazeb2.com`) for the
-    seed ear's `gw-seedstore`."""
+    seed ear's `gw-seedstore`.
 
-    profile_name: str = "default"
+    Credentials come from boto3's default chain: `AWS_ACCESS_KEY_ID` and
+    `AWS_SECRET_ACCESS_KEY` in the environment, else the `default` profile
+    in `~/.aws/credentials`. A non-empty `profile_name` selects a named
+    profile from that file instead."""
+
+    profile_name: str = ""
     region_name: str = "us-east-1"
     bucket_name: str = "gwdev"
     endpoint_url: str = ""

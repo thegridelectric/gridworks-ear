@@ -151,7 +151,7 @@ class Ear(ActorBase):
         if self.s3_resource is None:
             self.s3_resource = boto3.Session(
                 region_name=self.settings.s3.region_name,
-                profile_name=self.settings.s3.profile_name,
+                profile_name=self.settings.s3.profile_name or None,
             ).resource(
                 "s3",
                 endpoint_url=self.settings.s3.endpoint_url or None,
