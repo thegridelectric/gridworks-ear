@@ -4,13 +4,16 @@ The object key is the ear's public contract; the fallback/retry pair is
 its no-message-silently-dropped guarantee; the `_unparsed_` path is the
 lossless-witness behavior."""
 
+import logging
 import re
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import gear.ear
 import pytest
 from botocore.exceptions import ClientError
+from gear.cli.main import TzFormatter
 from gear.config import EarSettings
 from gear.ear import Ear
 from gwbase.transport_encoding import parse_routing_key
@@ -155,3 +158,17 @@ def test_hourly_tick_warns_on_silence_and_resets_counter(
         ear.periodic_tick()
     assert not any("heard 0 messages" in r.message for r in caplog.records)
     assert ear.messages_heard_this_hour == 0
+
+
+def test_tz_formatter_stamps_in_the_settings_timezone() -> None:
+    """The ear's own log files stamp in `log_tz`, not the box clock:
+    2026-12-02T02:15:26.558Z reads as 21:15 in New York."""
+    record = logging.LogRecord("ear.state", logging.INFO, "", 0, "hello", None, None)
+    record.created = 1796177726.558
+    line = TzFormatter(ZoneInfo("America/New_York")).format(record)
+    assert line == "2026-12-01 21:15:26,558 - hello"
+    assert (
+        TzFormatter(ZoneInfo("UTC"))
+        .format(record)
+        .startswith("2026-12-02 02:15:26,558")
+    )
