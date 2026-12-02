@@ -1,9 +1,11 @@
 import contextlib
 import logging
 import time
+from datetime import datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import dotenv
 import rich
@@ -33,7 +35,20 @@ VERBOSITY_MESSAGES = 3
 TICK_SECONDS = 5
 
 
-def _setup_logging(verbose: int) -> None:
+class TzFormatter(logging.Formatter):
+    """The ear's log line with its stamp in the service's `log_tz`."""
+
+    def __init__(self, tz: ZoneInfo) -> None:
+        super().__init__(EAR_LOG_FORMAT_STR)
+        self.tz = tz
+
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:  # noqa: N802 — logging.Formatter's hook
+        return datetime.fromtimestamp(record.created, tz=self.tz).strftime(
+            datefmt or "%Y-%m-%d %H:%M:%S,%f"
+        )[:-3]
+
+
+def setup_logging(verbose: int, log_tz: str) -> None:
     if verbose >= VERBOSITY_DEBUG:
         log_level = logging.DEBUG
     elif verbose == VERBOSITY_INFO:
@@ -42,6 +57,7 @@ def _setup_logging(verbose: int) -> None:
         log_level = logging.WARNING
     logging.basicConfig(level=log_level, format=EAR_LOG_FORMAT_STR)
     LOG_DIRECTORY.mkdir(exist_ok=True, parents=True)
+    formatter = TzFormatter(ZoneInfo(log_tz))
     for logger, log_path in [
         (LGST, EAR_STATE_LOG_PATH),
         (LGMSG, EAR_MESSAGE_LOG_PATH),
@@ -51,7 +67,7 @@ def _setup_logging(verbose: int) -> None:
             maxBytes=LOG_MESSAGE_BYTES,
             backupCount=LOG_BACKUPS,
         )
-        handler.setFormatter(logging.Formatter(EAR_LOG_FORMAT_STR))
+        handler.setFormatter(formatter)
         logger.addHandler(handler)
         logger.propagate = False
         logger.setLevel(logging.INFO)
@@ -62,16 +78,21 @@ def _setup_logging(verbose: int) -> None:
 
 @app.callback()
 def main_app_callback(
+    ctx: typer.Context,
     verbose: Annotated[int, typer.Option("--verbose", "-v", count=True)] = 0,
 ) -> None:
-    _setup_logging(verbose)
+    """Load the settings once, from the environment and the nearest .env,
+    and open the logs in the settings' `log_tz`."""
+    env_path = Path(dotenv.find_dotenv())
+    ctx.obj = (EarSettings(_env_file=env_path), env_path)
+    setup_logging(verbose, ctx.obj[0].log_tz)
 
 
 @app.command()
-def config() -> None:
+def config(ctx: typer.Context) -> None:
     """Show configuration and exit."""
-    env_path = Path(dotenv.find_dotenv())
-    rich.print(EarSettings(_env_file=env_path))
+    settings, env_path = ctx.obj
+    rich.print(settings)
     rich.print(f"Env file: <{env_path}>  exists: {env_path.exists()}")
     rich.print(f"State directory: {STATE_DIRECTORY}")
     rich.print(f"Output directory: <{OUTPUT_DIRECTORY}>")
@@ -79,10 +100,9 @@ def config() -> None:
 
 
 @app.command()
-def listen(*, s3: bool = True) -> None:
+def listen(ctx: typer.Context, *, s3: bool = True) -> None:
     """Run the ear."""
-    env_path = Path(dotenv.find_dotenv())
-    settings = EarSettings(_env_file=env_path)
+    settings, env_path = ctx.obj
     ear = Ear(settings, use_s3=s3)
     rich.print("Running the Ear")
     LGST.info("++ear listen")

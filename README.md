@@ -122,6 +122,7 @@ wires:
 | `EAR_WORLD_INSTANCE_ALIAS` | `d1__1` | first segment of every object key |
 | `EAR_S3__BUCKET_NAME` | `gwdev` | target bucket |
 | `EAR_S3__ENDPOINT_URL` | empty | empty = AWS S3; set to aim the same boto3 client at any S3-compatible host (e.g. `https://s3.us-east-005.backblazeb2.com`) |
+| `EAR_LOG_TZ` | `UTC` | IANA zone for the stamps in `state.txt`, `message.txt` and the gwbase actor log (`America/New_York` on the fleet) |
 | `EAR_S3__PROFILE_NAME` | empty | empty = boto3's default credential chain (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` in the environment, else the `default` profile in `~/.aws/credentials`); set to pick a named profile from that file |
 
 Filled-in templates for both production instances are in
