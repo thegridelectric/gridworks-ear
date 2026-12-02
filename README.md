@@ -122,7 +122,7 @@ wires:
 | `EAR_WORLD_INSTANCE_ALIAS` | `d1__1` | first segment of every object key |
 | `EAR_S3__BUCKET_NAME` | `gwdev` | target bucket |
 | `EAR_S3__ENDPOINT_URL` | empty | empty = AWS S3; set to aim the same boto3 client at any S3-compatible host (e.g. `https://s3.us-east-005.backblazeb2.com`) |
-| `EAR_S3__PROFILE_NAME` | `default` | credentials profile in the login's `~/.aws/credentials` |
+| `EAR_S3__PROFILE_NAME` | empty | empty = boto3's default credential chain (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` in the environment, else the `default` profile in `~/.aws/credentials`); set to pick a named profile from that file |
 
 Filled-in templates for both production instances are in
 [`service/`](service/).
@@ -160,7 +160,7 @@ plus a `.env` — no repo change.
 
 Per instance: clone at `~/gridworks-ear` (clean pushed SHA only), `uv sync
 --frozen`, `.env` from [`service/template.env`](service/template.env), S3
-credentials in the login's `~/.aws/credentials`, and
+credentials in the login's `~/.aws/credentials` (the `default` profile), and
 [`service/bash_aliases`](service/bash_aliases) sourced from `~/.bashrc`
 with a matching narrow sudoers drop-in. The aliases are generic too —
 they target `ear@$(whoami)`, so `earstart` `earstop` `earrestart`
@@ -170,6 +170,29 @@ login's own instance. Root copies the template unit once
 `systemctl enable --now ear@<login>`. Which instances exist, on which box,
 with which secrets are operational matters recorded in the private
 `gridworks-infra` repo, not here.
+
+## The image
+
+Each push to `main` that changes the code or the Dockerfile builds one
+image for linux/amd64 and linux/arm64 and pushes it to
+`ghcr.io/thegridelectric/gridworks-ear` with two tags: `latest`, and
+`<commit date>-<short sha>` (`2026-12-01-4903e7a`), the one to pin. The
+tag is a function of the commit, so it is known before the build runs.
+
+The image runs `ear listen`. It has no `.env`: every setting is an `EAR_`
+environment variable, and the store credential is `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY`. The retry cache and the logs live under `/data`,
+the container's XDG data and state homes, so one named volume per
+instance keeps a failed put across a restart:
+
+```
+docker run --env-file ear.env -v ear-data:/data ghcr.io/thegridelectric/gridworks-ear:<tag>
+docker run --env-file ear.env ghcr.io/thegridelectric/gridworks-ear:<tag> config
+```
+
+A local build is `docker build -t ear:<commit date>-<short sha>-dirty .`:
+no registry prefix, so it cannot be pushed by mistake, and the `-dirty`
+suffix says the tree it came from is not a commit.
 
 ## License
 
