@@ -176,9 +176,11 @@ with which secrets are operational matters recorded in the private
 
 Each push to `main` that changes the code or the Dockerfile builds one
 image for linux/amd64 and linux/arm64 and pushes it to
-`ghcr.io/thegridelectric/gridworks-ear` with two tags: `latest`, and
-`<commit date>-<short sha>` (`2026-12-01-4903e7a`), the one to pin. The
-tag is a function of the commit, so it is known before the build runs.
+`ghcr.io/thegridelectric/gear` with two tags: `latest`, and
+`<YYYYMMDD>__<short sha>` (`20261202__57e1c16`, the commit's UTC date and
+its first seven hex), the one to pin. The tag is a function of the
+commit, so it is known before the build runs. The full commit sha is
+inside the image as the label `org.opencontainers.image.revision`.
 
 The image runs `ear listen`. It has no `.env`: every setting is an `EAR_`
 environment variable, and the store credential is `AWS_ACCESS_KEY_ID` /
@@ -187,12 +189,12 @@ the container's XDG data and state homes, so one named volume per
 instance keeps a failed put across a restart:
 
 ```
-docker run --env-file ear.env -v ear-data:/data ghcr.io/thegridelectric/gridworks-ear:<tag>
-docker run --env-file ear.env ghcr.io/thegridelectric/gridworks-ear:<tag> config
+docker run --env-file ear.env -v ear-data:/data ghcr.io/thegridelectric/gear:<tag>
+docker run --env-file ear.env ghcr.io/thegridelectric/gear:<tag> config
 ```
 
-A local build is `docker build -t ear:<commit date>-<short sha>-dirty .`:
-no registry prefix, so it cannot be pushed by mistake, and the `-dirty`
+A local build is `docker build -t gear:<YYYYMMDD>__<short sha>__dirty .`:
+no registry prefix, so it cannot be pushed by mistake, and the `__dirty`
 suffix says the tree it came from is not a commit.
 
 ## License
