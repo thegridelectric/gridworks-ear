@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
-# The ear as one image:
-#
-#     docker build -t ear .
+# The ear as one image. CI publishes it as
+# ghcr.io/thegridelectric/gear:<YYYYMMDD>__<short sha> (image.yml); a local
+# build takes the same tag with a __dirty suffix (README "The image").
 #
 # The image holds the gear package with its locked dependencies and runs
 # `ear listen`. Every setting is an EAR_ environment variable
