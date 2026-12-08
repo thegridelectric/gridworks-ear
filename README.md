@@ -174,12 +174,13 @@ with which secrets are operational matters recorded in the private
 
 ## The image
 
-Each push to `main` that changes the code or the Dockerfile builds one
-image for linux/amd64 and linux/arm64 and pushes it to
-`ghcr.io/thegridelectric/gear` with two tags: `latest`, and
-`<YYYYMMDD>__<short sha>` (`20261202__57e1c16`, the commit's UTC date and
-its first seven hex), the one to pin. The tag is a function of the
-commit, so it is known before the build runs. The full commit sha is
+Every push that changes the code or the Dockerfile builds one image for
+linux/amd64 and linux/arm64, each platform on its own runner, and pushes
+it to `ghcr.io/thegridelectric/gear`, tagged `<YYYYMMDD>__<short sha>`
+(`20261202__57e1c16`, the commit's UTC date and its first seven hex);
+a push to `main` also moves `latest`. The tag is a function of the
+commit, so it is known before the build runs, and a branch's image is
+what an experiment pins before the branch merges. The full commit sha is
 inside the image as the label `org.opencontainers.image.revision`.
 
 The image runs `ear listen`. It has no `.env`: every setting is an `EAR_`
